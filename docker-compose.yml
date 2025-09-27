@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  bot:
+    build: .
+    container_name: telegram-bot-assistant
+    depends_on:
+      - postgres
+      - ollama
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=bot_assistant
+      - DATABASE_USER=bot_user
+      - DATABASE_PASSWORD=bot_password
+      - OLLAMA_URL=http://ollama:11434
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15
+    container_name: bot-postgres
+    environment:
+      - POSTGRES_DB=bot_assistant
+      - POSTGRES_USER=bot_user
+      - POSTGRES_PASSWORD=bot_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: bot-ollama
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  ollama_models:
