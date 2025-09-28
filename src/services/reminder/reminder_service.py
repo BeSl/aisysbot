@@ -188,3 +188,27 @@ class ReminderService:
         # Заглушка для отправки уведомления
         logger.info(f"Отправка уведомления о напоминании для пользователя {reminder.user_id}: {reminder.title}")
         # Здесь должна быть логика отправки уведомления через Telegram бота или другой канал
+
+    def get_reminder_history(self, user_id: int, limit_future: int = 10, limit_past: int = 5) -> List[Reminder]:
+        """
+        Получение истории напоминаний для пользователя.
+        
+        Args:
+            user_id: Идентификатор пользователя (telegram_id)
+            limit_future: Количество будущих напоминаний для отображения
+            limit_past: Количество прошедших напоминаний для отображения
+            
+        Returns:
+            Список напоминаний
+            
+        Raises:
+            ReminderServiceError: При ошибках получения истории напоминаний
+        """
+        try:
+            logger.info(f"Получение истории напоминаний для пользователя {user_id}")
+            reminders = self.reminder_repository.get_reminder_history(user_id, limit_future, limit_past)
+            logger.info(f"Успешно получено {len(reminders)} напоминаний из истории для пользователя {user_id}")
+            return reminders
+        except Exception as e:
+            logger.error(f"Ошибка при получении истории напоминаний для пользователя {user_id}: {str(e)}")
+            raise ReminderServiceError(f"Ошибка при получении истории напоминаний: {str(e)}", e)

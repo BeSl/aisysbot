@@ -1,93 +1,81 @@
 # Makefile for Telegram Bot Assistant
 
-# Variables
-PYTHON := python3
-PIP := pip
-DOCKER := docker
-DOCKER_COMPOSE := docker-compose
-
 # Default target
 .PHONY: help
 help:
-	@echo "Telegram Bot Assistant - Makefile"
-	@echo ""
-	@echo "Usage:"
-	@echo "  make install-deps     Install Python dependencies"
-	@echo "  make init-db          Initialize database"
-	@echo "  make start            Start all services"
-	@echo "  make start-bot        Start only the bot service"
-	@echo "  make stop             Stop all services"
-	@echo "  make test             Run tests"
-	@echo "  make health           Run health checks"
-	@echo "  make logs             View service logs"
-	@echo "  make build            Build Docker images"
-	@echo "  make clean            Stop and remove containers"
-	@echo "  make clean-volumes    Remove volumes (WARNING: deletes data)"
-	@echo "  make pull-models      Pull default Ollama models"
-	@echo "  make backup-db        Create database backup"
-	@echo "  help                  Show this help message"
+	@echo "Telegram Bot Assistant Makefile"
+	@echo "Available targets:"
+	@echo "  run              - Start the bot locally"
+	@echo "  test             - Run all tests"
+	@echo "  test-unit        - Run unit tests"
+	@echo "  test-integration - Run integration tests"
+	@echo "  lint             - Run code linting"
+	@echo "  format           - Format code with black and isort"
+	@echo "  ci               - Run local CI checks (tests + linting)"
+	@echo "  build            - Build Docker images"
+	@echo "  up               - Start all services with Docker Compose"
+	@echo "  down             - Stop all services"
+	@echo "  logs             - View service logs"
+	@echo "  clean            - Remove generated files and stop services"
 
-# Install Python dependencies
-.PHONY: install-deps
-install-deps:
-	$(PIP) install -r requirements.txt
+# Run the bot locally
+.PHONY: run
+run:
+	python src/main.py
 
-# Initialize database
-.PHONY: init-db
-init-db:
-	$(PYTHON) scripts/init_db.py
-
-# Start all services
-.PHONY: start
-start:
-	$(DOCKER_COMPOSE) up -d
-
-# Start only the bot service
-.PHONY: start-bot
-start-bot:
-	$(DOCKER_COMPOSE) up -d bot
-
-# Stop all services
-.PHONY: stop
-stop:
-	$(DOCKER_COMPOSE) down
-
-# Run tests
+# Run all tests
 .PHONY: test
 test:
-	$(PYTHON) scripts/run_tests.py
+	pytest tests/ -v
 
-# Run health checks
-.PHONY: health
-health:
-	$(PYTHON) scripts/health_check.py
+# Run unit tests
+.PHONY: test-unit
+test-unit:
+	pytest tests/unit/ -v
 
-# View service logs
-.PHONY: logs
-logs:
-	$(DOCKER_COMPOSE) logs -f
+# Run integration tests
+.PHONY: test-integration
+test-integration:
+	pytest tests/integration/ -v
+
+# Run code linting
+.PHONY: lint
+lint:
+	flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+	flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+# Format code
+.PHONY: format
+format:
+	black .
+	isort .
+
+# Run local CI checks
+.PHONY: ci
+ci: test lint
+	@echo "All CI checks passed!"
 
 # Build Docker images
 .PHONY: build
 build:
-	$(DOCKER_COMPOSE) build
+	docker-compose build
 
-# Clean up containers
+# Start all services
+.PHONY: up
+up:
+	docker-compose up -d
+
+# Stop all services
+.PHONY: down
+down:
+	docker-compose down
+
+# View service logs
+.PHONY: logs
+logs:
+	docker-compose logs -f
+
+# Clean up
 .PHONY: clean
-clean:
-	$(DOCKER_COMPOSE) down
-
-# Clean up volumes (WARNING: deletes data)
-.PHONY: clean-volumes
-clean-volumes:
-	$(DOCKER_COMPOSE) down -v
-
-# Pull default Ollama models
-.PHONY: pull-models
-pull-models:
-	$(DOCKER_COMPOSE) exec ollama ollama pull llama3
-
-# Create database backup
-.PHONY: backup-db
-backup-db:
-	$(DOCKER_COMPOSE) exec postgres pg_dump -U bot_user bot_assistant > backup_$$(date +%Y%m%d_%H%M%S).sql
+clean: down
+	@echo "Services stopped"

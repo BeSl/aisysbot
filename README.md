@@ -1,5 +1,7 @@
 # Telegram Бот-Ассистент
 
+[![CI/CD](https://github.com/your-username/telegram-bot-assistant/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/your-username/telegram-bot-assistant/actions/workflows/ci-cd.yml)
+
 Telegram бот-ассистент - это расширяемое приложение, предоставляющее пользователям функции напоминаний, каталогизации ссылок и суммаризации содержимого. Приложение разработано с учетом принципов микросервисной архитектуры и развертывается в Docker контейнерах.
 
 ## Основные функции
@@ -63,6 +65,10 @@ Telegram бот-ассистент - это расширяемое прилож�
    # Проверьте логи
    docker-compose logs bot
    ```
+
+## CI/CD
+
+Проект использует GitHub Actions для непрерывной интеграции и развертывания. Подробнее см. в [документации по CI/CD](docs/ci-cd.md).
 
 ## Конфигурационные файлы
 

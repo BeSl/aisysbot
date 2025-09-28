@@ -322,3 +322,77 @@ class ReminderRepository:
         except Exception as e:
             logger.error(f"Ошибка при удалении напоминания с ID {reminder_id}: {str(e)}")
             raise EntityDeletionError("Reminder", reminder_id, str(e))
+
+    def get_reminder_history(self, user_id: int, limit_future: int = 10, limit_past: int = 5) -> List[Reminder]:
+        """
+        Получение истории напоминаний для пользователя.
+        
+        Args:
+            user_id: Идентификатор пользователя (telegram_id)
+            limit_future: Количество будущих напоминаний для отображения
+            limit_past: Количество прошедших напоминаний для отображения
+            
+        Returns:
+            List[Reminder]: Список напоминаний, отсортированных по времени
+        """
+        try:
+            logger.info(f"Получение истории напоминаний для пользователя {user_id}")
+            
+            # Получаем внутренний ID пользователя по telegram_id
+            user_check_query = "SELECT id FROM users WHERE telegram_id = %s"
+            user_check_params = (user_id,)
+            user_result = self.db.execute_single_query(user_check_query, user_check_params)
+            
+            if user_result is None:
+                logger.warning(f"Пользователь с Telegram ID {user_id} не найден")
+                return []
+            
+            user_internal_id = user_result['id']
+            
+            # Получаем будущие напоминания (активные, с датой в будущем)
+            future_query = """
+                SELECT r.*, u.telegram_id 
+                FROM reminders r 
+                JOIN users u ON r.user_id = u.id
+                WHERE r.user_id = %s AND r.is_active = true AND r.remind_at > NOW()
+                ORDER BY r.remind_at ASC
+                LIMIT %s
+            """
+            future_params = (user_internal_id, limit_future)
+            future_results = self.db.execute_query(future_query, future_params)
+            
+            # Получаем прошедшие напоминания (активные, с датой в прошлом)
+            past_query = """
+                SELECT r.*, u.telegram_id 
+                FROM reminders r 
+                JOIN users u ON r.user_id = u.id
+                WHERE r.user_id = %s AND r.is_active = true AND r.remind_at <= NOW()
+                ORDER BY r.remind_at DESC
+                LIMIT %s
+            """
+            past_params = (user_internal_id, limit_past)
+            past_results = self.db.execute_query(past_query, past_params)
+            
+            # Комбинируем результаты
+            all_results = future_results + past_results
+            
+            reminders = []
+            for result in all_results:
+                reminder = Reminder(
+                    id=result['id'],
+                    user_id=result['telegram_id'],  # Возвращаем telegram_id вместо внутреннего ID
+                    title=result['title'],
+                    description=result['description'],
+                    remind_at=result['remind_at'],
+                    recurrence_pattern=result['recurrence_pattern'],
+                    is_active=result['is_active'],
+                    created_at=result['created_at'],
+                    updated_at=result['updated_at']
+                )
+                reminders.append(reminder)
+            
+            logger.info(f"Успешно получено {len(reminders)} напоминаний из истории для пользователя {user_id}")
+            return reminders
+        except Exception as e:
+            logger.error(f"Ошибка при получении истории напоминаний для пользователя {user_id}: {str(e)}")
+            raise DatabaseError(f"Ошибка при получении истории напоминаний: {str(e)}")

@@ -11,7 +11,6 @@ from telegram.ext import Application, CommandHandler, MessageHandler, filters
 from src.config.config_loader import ConfigLoader
 from src.bot.commands.start_command import handle_start_command
 from src.bot.commands.help_command import handle_help_command
-from src.bot.commands.remind_command import handle_remind_command
 from src.bot.commands.link_command import handle_link_command
 from src.bot.commands.summary_command import handle_summary_command
 
@@ -125,6 +124,24 @@ class Bot:
             logger.error(f"Ошибка при обработке команды /summary: {str(e)}")
             if update.message:
                 await update.message.reply_text("Произошла ошибка при обработке вашей команды.")
+
+    async def _handle_history(self, update, context):
+        """Обработчик команды /history."""
+        try:
+            logger.info(f"Получена команда /history от пользователя {update.effective_user.id if update.effective_user else 'unknown'}")
+            if not update.message:
+                logger.warning("Update не содержит сообщения")
+                return
+                
+            # Import here to avoid circular imports
+            from src.bot.commands.history_command import handle_history_command
+            response = await handle_history_command(update.message)
+            await update.message.reply_text(response)
+            logger.info("Команда /history успешно обработана")
+        except Exception as e:
+            logger.error(f"Ошибка при обработке команды /history: {str(e)}")
+            if update.message:
+                await update.message.reply_text("Произошла ошибка при обработке вашей команды.")
     
     async def _handle_text_message(self, update, context):
         """Обработчик текстовых сообщений."""
@@ -163,6 +180,9 @@ class Bot:
                     return
                 elif command == '/summary':
                     await self._handle_summary(update, context)
+                    return
+                elif command == '/history':
+                    await self._handle_history(update, context)
                     return
                 else:
                     logger.info(f"Неизвестная команда: {command}")

@@ -1,0 +1,37 @@
+name: Dependency Updates
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"  # Run weekly on Monday
+  workflow_dispatch:
+
+jobs:
+  update-deps:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          
+      - name: Update dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-tools
+          # Generate updated requirements.txt from requirements.in if it exists
+          # Or update existing requirements.txt
+          pip list --outdated --format=freeze | grep -v '^\-e' | cut -d = -f 1 | xargs -n1 pip install -U
+          pip freeze > requirements.txt
+          
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: Update dependencies
+          title: Update dependencies
+          body: Automated update of project dependencies
+          branch: update-dependencies

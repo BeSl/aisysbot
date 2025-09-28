@@ -35,6 +35,8 @@ telegram-bot-assistant/
 │   └── ollama/                   # Ollama model configurations
 │
 ├── scripts/                      # Utility scripts
+├── .github/                      # GitHub Actions workflows
+│   └── workflows/               # CI/CD pipeline definitions
 ├── Dockerfile                    # Main Dockerfile
 ├── docker-compose.yml            # Docker Compose configuration
 ├── requirements.txt              # Python dependencies
@@ -90,6 +92,16 @@ telegram-bot-assistant/
    python src/main.py
    ```
 
+## Continuous Integration
+
+This project uses GitHub Actions for continuous integration. The workflows are defined in `.github/workflows/`:
+
+- `ci-cd.yml` - Main CI/CD pipeline including testing, building, and deployment
+- `code-quality.yml` - Code quality checks including linting and formatting
+- `dependency-updates.yml` - Automated dependency updates
+
+See [CI/CD documentation](ci-cd.md) for more details on how to configure and customize the workflows.
+
 ## Database Development
 
 ### Database Models
@@ -120,14 +132,6 @@ To add new fields or tables:
 4. Create new repository methods for new functionality
 
 ## Service Development
-
-Services in `src/services/` contain the business logic of the application.
-
-**Key principles:**
-- Services should coordinate between repositories and external APIs
-- Services should not directly handle HTTP requests or Telegram messages
-- Services should raise custom exceptions for error conditions
-- Services should be testable without external dependencies
 
 ### Adding New Services
 
@@ -243,20 +247,21 @@ docker-compose logs -f service_name
 
 ### Linting
 
-The project uses standard Python linting tools.
+The project uses flake8 for linting.
 
 **Running linting:**
 ```bash
-# TODO: Add specific linting commands when configured
+flake8 .
 ```
 
 ### Formatting
 
-Code should follow PEP 8 style guidelines.
+The project uses black for code formatting and isort for import sorting.
 
 **Running auto-formatting:**
 ```bash
-# TODO: Add specific formatting commands when configured
+black .
+isort .
 ```
 
 ## Contributing
